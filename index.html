@@ -277,7 +277,7 @@
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
         <span class="nav-label">Sair</span>
       </button>
-      <div style="text-align:center;font-size:9px;color:var(--text-faint);margin-top:8px;opacity:0.6;">build 2026-12-15-50</div>
+      <div style="text-align:center;font-size:9px;color:var(--text-faint);margin-top:8px;opacity:0.6;">build 2026-12-15-51</div>
     </div>
   </aside>
 
@@ -815,6 +815,7 @@
           <thead><tr><th>Mês</th><th>Headcount</th><th>Admissões</th><th>Demissões</th><th>TurnOver</th><th>Meta</th><th>Situação</th></tr></thead>
           <tbody id="to-trend-tbody"></tbody>
         </table>
+          <div style="font-size:11px;color:var(--text-faint);padding:8px 4px 0;">Headcount: janeiro a julho = planilha; do mês atual para trás = total real de Ativos, ajustado pelas admissões e demissões de <b>todos os contratos</b>. As colunas Admissões/Demissões seguem o filtro de contrato do topo, por isso a diferença do headcount pode não bater com elas.</div>
         </div>
       </div>
 
@@ -2264,13 +2265,13 @@
   firebase.initializeApp(firebaseConfig);
   (function(){
     var el = document.getElementById('login-build');
-    if(el) el.textContent = 'build 2026-12-15-50 • banco: ' + firebaseConfig.projectId;
+    if(el) el.textContent = 'build 2026-12-15-51 • banco: ' + firebaseConfig.projectId;
   })();
   // ---------- Aviso de nova versão ----------
   // Compara o build carregado com o index.html publicado. Quando mudou, mostra faixa para
   // atualizar; se a pessoa ficar 5 min sem mexer em nada, a página recarrega sozinha.
   (function(){
-    var BUILD_CARREGADO = '2026-12-15-50', ultimaAcao = Date.now(), avisado = false;
+    var BUILD_CARREGADO = '2026-12-15-51', ultimaAcao = Date.now(), avisado = false;
     ['click','keydown','input'].forEach(function(ev){ document.addEventListener(ev, function(){ ultimaAcao = Date.now(); }, true); });
     function mostrarFaixa(){
       if(avisado) return; avisado = true;
@@ -7557,21 +7558,27 @@
     });
   }
 
-  // Headcount do TurnOver: até julho vale o da planilha, agosto = 304; de setembro em diante é o mês
-  // anterior + admissões − demissões (as mesmas admissões e demissões exibidas na tabela).
+  // Headcount do TurnOver (uma só fonte de verdade):
+  //  • mês atual = total real da aba Ativos (o mesmo número do card "Total de Ativos");
+  //  • agosto até o mês anterior = voltando do mês seguinte: HC(m) = HC(m+1) − admissões(m+1) + demissões(m+1),
+  //    contando TODOS os contratos (determinado e indeterminado), porque todos entram e saem do quadro;
+  //  • janeiro a julho = valor da planilha.
   var HEADCOUNT_BASE_MES = 'Agosto';
-  var HEADCOUNT_BASE_VALOR = 304; // colaboradores no fim de agosto (informado pelo DP)
+  function movimentosMesTO(mes){
+    var evs = appState.turnover.filter(function(e){ return e.mes === mes; });
+    return { adm: evs.filter(function(e){ return e.tipo === 'Admissão'; }).length, dem: evs.filter(function(e){ return e.tipo === 'Demissão'; }).length };
+  }
   function headcountRoladoTO(mes){
-    var iBase = MESES_ORDEM.indexOf(HEADCOUNT_BASE_MES), i = MESES_ORDEM.indexOf(mes);
-    var hc = HEADCOUNT_BASE_VALOR;
+    var iBase = MESES_ORDEM.indexOf(HEADCOUNT_BASE_MES), i = MESES_ORDEM.indexOf(mes), iAtual = MESES_ORDEM.indexOf(MES_ATUAL);
     if(i < iBase){
       var r = HEADCOUNT_MENSAL.find(function(h){ return h.mes === mes; });
-      return r ? r.headcount : hc;
+      return r ? r.headcount : appState.ativos.length;
     }
-    if(i === iBase) return hc;
-    for(var k = iBase + 1; k <= i; k++){
-      var evs = getTurnoverBase().filter(function(e){ return e.mes === MESES_ORDEM[k]; }); // mesmas admissões/demissões que a tabela mostra
-      hc += evs.filter(function(e){ return e.tipo === 'Admissão'; }).length - evs.filter(function(e){ return e.tipo === 'Demissão'; }).length;
+    var hc = appState.ativos.length;
+    if(i >= iAtual) return hc;
+    for(var k = iAtual; k > i; k--){
+      var mv = movimentosMesTO(MESES_ORDEM[k]);
+      hc = hc - mv.adm + mv.dem;
     }
     return hc;
   }
