@@ -277,7 +277,7 @@
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
         <span class="nav-label">Sair</span>
       </button>
-      <div style="text-align:center;font-size:9px;color:var(--text-faint);margin-top:8px;opacity:0.6;">build 2026-12-15-51</div>
+      <div style="text-align:center;font-size:9px;color:var(--text-faint);margin-top:8px;opacity:0.6;">build 2026-12-15-52</div>
     </div>
   </aside>
 
@@ -812,10 +812,10 @@
         <div id="to-trend-supervisor-aviso" style="display:none;font-size:11px;color:var(--amber);background:var(--amber-soft);padding:8px 16px;"></div>
         <div style="overflow-x:auto;">
         <table>
-          <thead><tr><th>Mês</th><th>Headcount</th><th>Admissões</th><th>Demissões</th><th>TurnOver</th><th>Meta</th><th>Situação</th></tr></thead>
+          <thead><tr><th>Mês</th><th>Headcount</th><th>Admissões</th><th>Demissões</th><th title="Admissões − demissões de TODOS os contratos. É o que move o headcount de um mês para o seguinte.">Variação do HC</th><th>TurnOver</th><th>Meta</th><th>Situação</th></tr></thead>
           <tbody id="to-trend-tbody"></tbody>
         </table>
-          <div style="font-size:11px;color:var(--text-faint);padding:8px 4px 0;">Headcount: janeiro a julho = planilha; do mês atual para trás = total real de Ativos, ajustado pelas admissões e demissões de <b>todos os contratos</b>. As colunas Admissões/Demissões seguem o filtro de contrato do topo, por isso a diferença do headcount pode não bater com elas.</div>
+          <div style="font-size:11px;color:var(--text-faint);padding:8px 4px 0;">Headcount: janeiro a julho = planilha; do mês atual para trás = total real de Ativos, ajustado pelas admissões e demissões de <b>todos os contratos</b>. As colunas Admissões e Demissões seguem o filtro de contrato do topo (Indeterminado); a coluna <b>Variação do HC</b> mostra a conta de todos os contratos: headcount do mês = headcount do mês anterior + variação.</div>
         </div>
       </div>
 
@@ -2265,13 +2265,13 @@
   firebase.initializeApp(firebaseConfig);
   (function(){
     var el = document.getElementById('login-build');
-    if(el) el.textContent = 'build 2026-12-15-51 • banco: ' + firebaseConfig.projectId;
+    if(el) el.textContent = 'build 2026-12-15-52 • banco: ' + firebaseConfig.projectId;
   })();
   // ---------- Aviso de nova versão ----------
   // Compara o build carregado com o index.html publicado. Quando mudou, mostra faixa para
   // atualizar; se a pessoa ficar 5 min sem mexer em nada, a página recarrega sozinha.
   (function(){
-    var BUILD_CARREGADO = '2026-12-15-51', ultimaAcao = Date.now(), avisado = false;
+    var BUILD_CARREGADO = '2026-12-15-52', ultimaAcao = Date.now(), avisado = false;
     ['click','keydown','input'].forEach(function(ev){ document.addEventListener(ev, function(){ ultimaAcao = Date.now(); }, true); });
     function mostrarFaixa(){
       if(avisado) return; avisado = true;
@@ -7568,6 +7568,13 @@
     var evs = appState.turnover.filter(function(e){ return e.mes === mes; });
     return { adm: evs.filter(function(e){ return e.tipo === 'Admissão'; }).length, dem: evs.filter(function(e){ return e.tipo === 'Demissão'; }).length };
   }
+  // Texto "+94 −48 = +46": o que muda o headcount do mês anterior para este (todos os contratos).
+  function variacaoHCTexto(mes, supervisorFiltro, postoTrabFiltro){
+    var i = MESES_ORDEM.indexOf(mes);
+    if(supervisorFiltro || postoTrabFiltro || i <= MESES_ORDEM.indexOf(HEADCOUNT_BASE_MES) || i > MESES_ORDEM.indexOf(MES_ATUAL)) return '—';
+    var mv = movimentosMesTO(mes), v = mv.adm - mv.dem;
+    return '+' + mv.adm + ' −' + mv.dem + ' = ' + (v >= 0 ? '+' : '−') + Math.abs(v);
+  }
   function headcountRoladoTO(mes){
     var iBase = MESES_ORDEM.indexOf(HEADCOUNT_BASE_MES), i = MESES_ORDEM.indexOf(mes), iAtual = MESES_ORDEM.indexOf(MES_ATUAL);
     if(i < iBase){
@@ -7661,6 +7668,7 @@
         '<td class="mono">'+s.headcount+'</td>' +
         '<td class="mono">'+s.admissoes+'</td>' +
         '<td class="mono">'+s.demissoes+'</td>' +
+        '<td class="mono">'+variacaoHCTexto(mes, supervisorFiltro, postoTrabFiltro)+'</td>' +
         '<td class="mono"><span class="pill '+pillClass+'">'+pctFmt(s.pct)+'</span></td>' +
         '<td class="mono">'+pctFmt(s.meta)+'</td>' +
         '<td>'+(s.pct === null ? '—' : (dentro ? '✅ Dentro da meta' : '⚠️ Acima da meta'))+'</td>' +
@@ -7689,6 +7697,7 @@
       '<td class="mono">'+headcountMedioAno+'</td>' +
       '<td class="mono">'+somaAdmissoes+'</td>' +
       '<td class="mono">'+somaDemissoes+'</td>' +
+      '<td class="mono">—</td>' +
       '<td class="mono"><span class="pill '+pillClassAno+'">'+pctFmt(pctAno)+'</span></td>' +
       '<td class="mono">'+pctFmt(metaAno)+'</td>' +
       '<td>'+(pctAno === null ? '—' : (dentroAno ? '✅ Dentro da meta' : '⚠️ Acima da meta'))+'</td>' +
