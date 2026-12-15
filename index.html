@@ -277,7 +277,7 @@
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
         <span class="nav-label">Sair</span>
       </button>
-      <div style="text-align:center;font-size:9px;color:var(--text-faint);margin-top:8px;opacity:0.6;">build 2026-12-15-49</div>
+      <div style="text-align:center;font-size:9px;color:var(--text-faint);margin-top:8px;opacity:0.6;">build 2026-12-15-50</div>
     </div>
   </aside>
 
@@ -2264,13 +2264,13 @@
   firebase.initializeApp(firebaseConfig);
   (function(){
     var el = document.getElementById('login-build');
-    if(el) el.textContent = 'build 2026-12-15-49 • banco: ' + firebaseConfig.projectId;
+    if(el) el.textContent = 'build 2026-12-15-50 • banco: ' + firebaseConfig.projectId;
   })();
   // ---------- Aviso de nova versão ----------
   // Compara o build carregado com o index.html publicado. Quando mudou, mostra faixa para
   // atualizar; se a pessoa ficar 5 min sem mexer em nada, a página recarrega sozinha.
   (function(){
-    var BUILD_CARREGADO = '2026-12-15-49', ultimaAcao = Date.now(), avisado = false;
+    var BUILD_CARREGADO = '2026-12-15-50', ultimaAcao = Date.now(), avisado = false;
     ['click','keydown','input'].forEach(function(ev){ document.addEventListener(ev, function(){ ultimaAcao = Date.now(); }, true); });
     function mostrarFaixa(){
       if(avisado) return; avisado = true;
@@ -7557,17 +7557,18 @@
     });
   }
 
-  // Headcount do TurnOver: até agosto vale o da planilha; de setembro em diante é o mês
+  // Headcount do TurnOver: até julho vale o da planilha, agosto = 304; de setembro em diante é o mês
   // anterior + admissões − demissões (as mesmas admissões e demissões exibidas na tabela).
   var HEADCOUNT_BASE_MES = 'Agosto';
+  var HEADCOUNT_BASE_VALOR = 304; // colaboradores no fim de agosto (informado pelo DP)
   function headcountRoladoTO(mes){
     var iBase = MESES_ORDEM.indexOf(HEADCOUNT_BASE_MES), i = MESES_ORDEM.indexOf(mes);
-    var ref = HEADCOUNT_MENSAL.find(function(h){ return h.mes === HEADCOUNT_BASE_MES; });
-    var hc = ref ? ref.headcount : appState.ativos.length;
-    if(i <= iBase){
+    var hc = HEADCOUNT_BASE_VALOR;
+    if(i < iBase){
       var r = HEADCOUNT_MENSAL.find(function(h){ return h.mes === mes; });
       return r ? r.headcount : hc;
     }
+    if(i === iBase) return hc;
     for(var k = iBase + 1; k <= i; k++){
       var evs = getTurnoverBase().filter(function(e){ return e.mes === MESES_ORDEM[k]; }); // mesmas admissões/demissões que a tabela mostra
       hc += evs.filter(function(e){ return e.tipo === 'Admissão'; }).length - evs.filter(function(e){ return e.tipo === 'Demissão'; }).length;
