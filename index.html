@@ -277,7 +277,7 @@
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
         <span class="nav-label">Sair</span>
       </button>
-      <div style="text-align:center;font-size:9px;color:var(--text-faint);margin-top:8px;opacity:0.6;">build 2026-11-24-44</div>
+      <div style="text-align:center;font-size:9px;color:var(--text-faint);margin-top:8px;opacity:0.6;">build 2026-12-15-49</div>
     </div>
   </aside>
 
@@ -690,6 +690,17 @@
           </table>
           <div class="empty-state" id="abs-ranking-empty" style="display:none;padding:30px;">Sem ocorrências nesse período.</div>
         </div>
+      </div>
+
+      <div class="panel" style="margin-bottom:20px;">
+        <div class="panel-head"><span class="panel-title">Atestados x Movimentações do Mês <span style="color:var(--text-faint);font-weight:400;font-size:11px;">(admissões + demissões)</span></span></div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>Mês</th><th style="text-align:right;">Atestados</th><th style="text-align:right;">Dias de atestado</th><th style="text-align:right;">Admissões</th><th style="text-align:right;">Demissões</th><th style="text-align:right;">Movimentações</th><th style="text-align:right;">Atestados por movimentação</th><th style="text-align:right;">Atestados de quem saiu no mês</th></tr></thead>
+            <tbody id="abs-atest-mov-tbody"></tbody>
+          </table>
+        </div>
+        <div style="font-size:11px;color:var(--text-faint);padding:8px 4px 0;">Atestados = registros do tipo Atestado no Absenteísmo. Movimentações = admissões + demissões do TurnOver no mesmo mês. "Atestados de quem saiu" = atestados de colaboradores que tiveram demissão nesse mês.</div>
       </div>
 
       <div class="panel">
@@ -2253,13 +2264,13 @@
   firebase.initializeApp(firebaseConfig);
   (function(){
     var el = document.getElementById('login-build');
-    if(el) el.textContent = 'build 2026-11-24-44 • banco: ' + firebaseConfig.projectId;
+    if(el) el.textContent = 'build 2026-12-15-49 • banco: ' + firebaseConfig.projectId;
   })();
   // ---------- Aviso de nova versão ----------
   // Compara o build carregado com o index.html publicado. Quando mudou, mostra faixa para
   // atualizar; se a pessoa ficar 5 min sem mexer em nada, a página recarrega sozinha.
   (function(){
-    var BUILD_CARREGADO = '2026-11-24-44', ultimaAcao = Date.now(), avisado = false;
+    var BUILD_CARREGADO = '2026-12-15-49', ultimaAcao = Date.now(), avisado = false;
     ['click','keydown','input'].forEach(function(ev){ document.addEventListener(ev, function(){ ultimaAcao = Date.now(); }, true); });
     function mostrarFaixa(){
       if(avisado) return; avisado = true;
@@ -4693,7 +4704,6 @@
     closeModal('modal-advertencia');
     this.reset();
   });
-
   function aplicarFiltrosOcorrencias(){
     var search = document.getElementById('ocor-search').value.trim().toLowerCase();
     var mes = document.getElementById('ocor-filtro-mes').value;
@@ -7149,7 +7159,29 @@
     renderAbsRankingColaboradores();
   }
 
+  function renderAtestadosMovimentacoes(){
+    var tb = document.getElementById('abs-atest-mov-tbody'); if(!tb) return;
+    var linhas = '', tot = { a: 0, d: 0, ad: 0, de: 0, sq: 0 };
+    MESES_ORDEM.forEach(function(mes){
+      var atest = appState.absenteismo.filter(function(e){ return e.mes === mes && (e.tipo || '').toString().trim().toUpperCase() === 'ATESTADO'; });
+      var evs = appState.turnover.filter(function(e){ return e.mes === mes; });
+      var adm = evs.filter(function(e){ return e.tipo === 'Admissão'; }).length;
+      var dem = evs.filter(function(e){ return e.tipo === 'Demissão'; });
+      if(!atest.length && !evs.length) return;
+      var saiu = {}; dem.forEach(function(e){ saiu[normNome(e.nome)] = true; });
+      var atestSaiu = atest.filter(function(e){ return saiu[normNome(e.nome)]; }).length;
+      var dias = atest.reduce(function(t, e){ return t + (Number(e.diasPerdidos) || 0); }, 0);
+      var mov = adm + dem.length;
+      tot.a += atest.length; tot.d += dias; tot.ad += adm; tot.de += dem.length; tot.sq += atestSaiu;
+      linhas += '<tr><td>' + mes + '</td><td class="mono" style="text-align:right;">' + atest.length + '</td><td class="mono" style="text-align:right;">' + dias + '</td><td class="mono" style="text-align:right;">' + adm + '</td><td class="mono" style="text-align:right;">' + dem.length + '</td><td class="mono" style="text-align:right;">' + mov + '</td><td class="mono" style="text-align:right;">' + (mov ? (atest.length / mov).toFixed(2).replace('.', ',') : '—') + '</td><td class="mono" style="text-align:right;">' + atestSaiu + '</td></tr>';
+    });
+    var movT = tot.ad + tot.de;
+    if(linhas) linhas += '<tr style="font-weight:700;"><td>Total</td><td class="mono" style="text-align:right;">' + tot.a + '</td><td class="mono" style="text-align:right;">' + tot.d + '</td><td class="mono" style="text-align:right;">' + tot.ad + '</td><td class="mono" style="text-align:right;">' + tot.de + '</td><td class="mono" style="text-align:right;">' + movT + '</td><td class="mono" style="text-align:right;">' + (movT ? (tot.a / movT).toFixed(2).replace('.', ',') : '—') + '</td><td class="mono" style="text-align:right;">' + tot.sq + '</td></tr>';
+    tb.innerHTML = linhas || '<tr><td colspan="8" style="text-align:center;color:var(--text-faint);">Sem dados.</td></tr>';
+  }
+
   function refreshAbsenteismoView(){
+    renderAtestadosMovimentacoes();
     populateAbsFilters();
     renderAbsStatsCards();
     renderAbsTrend();
@@ -7525,6 +7557,24 @@
     });
   }
 
+  // Headcount do TurnOver: até agosto vale o da planilha; de setembro em diante é o mês
+  // anterior + admissões − demissões (as mesmas admissões e demissões exibidas na tabela).
+  var HEADCOUNT_BASE_MES = 'Agosto';
+  function headcountRoladoTO(mes){
+    var iBase = MESES_ORDEM.indexOf(HEADCOUNT_BASE_MES), i = MESES_ORDEM.indexOf(mes);
+    var ref = HEADCOUNT_MENSAL.find(function(h){ return h.mes === HEADCOUNT_BASE_MES; });
+    var hc = ref ? ref.headcount : appState.ativos.length;
+    if(i <= iBase){
+      var r = HEADCOUNT_MENSAL.find(function(h){ return h.mes === mes; });
+      return r ? r.headcount : hc;
+    }
+    for(var k = iBase + 1; k <= i; k++){
+      var evs = getTurnoverBase().filter(function(e){ return e.mes === MESES_ORDEM[k]; }); // mesmas admissões/demissões que a tabela mostra
+      hc += evs.filter(function(e){ return e.tipo === 'Admissão'; }).length - evs.filter(function(e){ return e.tipo === 'Demissão'; }).length;
+    }
+    return hc;
+  }
+
   function computeTurnoverMonthStats(mes, supervisorFiltro, postoTrabFiltro){
     postoTrabFiltro = postoTrabFiltro || postoTrabTopo('to'); // o filtro do topo também vale para o denominador (headcount)
     var eventosMes = getTurnoverBase().filter(function(e){
@@ -7538,10 +7588,8 @@
     var headcount;
     if(supervisorFiltro || postoTrabFiltro){
       headcount = headcountFiltrado(supervisorFiltro, postoTrabFiltro, areaTo);
-    } else if(!HEADCOUNT_MENSAL.some(function(h){ return h.mes === mes; })){
-      headcount = appState.ativos.filter(function(a){ return pertenceArea(a.posto, areaTo); }).length;
     } else {
-      headcount = getHeadcountRef(mes).headcount;
+      headcount = headcountRoladoTO(mes);
       // Administrativo reconstruído por admissão/desligamento; Operacional = total da planilha − Administrativo.
       if(areaTo === 'ADMINISTRATIVO') headcount = computeHeadcountAdministrativoMes(mes);
       else if(areaTo === 'OPERACIONAL') headcount = Math.max(0, headcount - computeHeadcountAdministrativoMes(mes));
